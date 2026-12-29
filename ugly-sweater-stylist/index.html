@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Night Shift Ugly Sweater Stylist</title>
+<style>
+/* Intentionally gloriously tacky: this agent is entered for the Ugliest Sweater Award.
+   Hand-knitted look: stitched borders, clashing yarn colors, zero restraint. */
+body{margin:0;font-family:Georgia,'Times New Roman',serif;background:#123524;color:#fff8e7;
+ background-image:repeating-linear-gradient(45deg,#123524 0 28px,#173f2b 28px 56px)}
+.wrap{max-width:760px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:2.1rem;line-height:1.15;color:#ffd23f;text-shadow:2px 2px 0 #b3001b;margin:.2em 0}
+.sub{color:#ffe9a8;font-style:italic}
+.card{background:#fff8e7;color:#2b2118;border:4px dashed #b3001b;border-radius:6px;padding:18px;margin:18px 0;
+ box-shadow:6px 6px 0 #b3001b}
+.card h2{margin-top:0;color:#b3001b}
+label{display:block;margin:10px 0 4px;font-weight:bold}
+input,select{width:100%;padding:10px;border:2px solid #123524;border-radius:4px;font-size:1rem;box-sizing:border-box;background:#fff}
+button{margin-top:14px;background:#b3001b;color:#fff8e7;border:3px dashed #ffd23f;padding:12px 22px;
+ font-size:1.05rem;font-family:inherit;font-weight:bold;cursor:pointer;border-radius:4px}
+button:hover{background:#8f0016}
+.garment{border-bottom:2px dotted #c9b48a;padding:8px 0}
+.garment b{color:#123524}.meta{color:#6b5a3e;font-size:.92rem}
+#advice{white-space:pre-wrap;font-size:1.05rem;line-height:1.55}
+.badge{display:inline-block;background:#ffd23f;color:#2b2118;padding:2px 10px;border:2px dashed #b3001b;
+ border-radius:999px;font-size:.85rem;font-weight:bold}
+footer{color:#cfe6d4;font-size:.9rem;margin-top:26px}
+</style></head><body><div class="wrap">
+<p class="badge">ON DUTY SINCE SUNDOWN · SPRITE-RESIDENT AGENT</p>
+<h1>The Night Shift<br>Ugly Sweater Stylist</h1>
+<p class="sub">A personal agent that lives on a Fly.io Sprite, remembers your wardrobe on its persistent disk,
+and styles gloriously tacky looks on the night shift. It reaches GitHub and the Fly private network through Sprites connectors — no credential ever touches the Sprite.</p>
+
+<div class="card"><h2>Tonight's look</h2>
+<label>Occasion</label><input id="occ" value="office holiday party, third floor, questionable eggnog">
+<label>Outside temperature (°C)</label><input id="temp" type="number" value="-2">
+<button onclick="styleMe()">Style me, night shift</button>
+<p id="advice">The stylist is awake. Barely. Press the button.</p>
+<p class="meta" id="source"></p><button onclick="vote()">Vote: gloriously ugly</button> <span class="meta" id="votes"></span>
+<br><button onclick="fileLook()">File tonight's look on GitHub (via connector)</button> <span class="meta" id="filed"></span>
+<br><button onclick="trends()">Check ugly-sweater trends (Tavily connector)</button> <span class="meta" id="trends"></span></div>
+
+<div class="card"><h2>The persistent wardrobe</h2><div id="wardrobe">Loading…</div>
+<h2 style="margin-top:22px">Add a garment</h2>
+<label>Name</label><input id="gname" placeholder="e.g. Sequinned Moose, Left Eye Missing">
+<label>Kind</label><select id="gkind"><option>sweater</option><option>cardigan</option><option>vest</option><option>scarf</option><option>shoes</option><option>hat</option></select>
+<label>Tackiness (1–10)</label><input id="gtacky" type="number" min="1" max="10" value="9">
+<label>Warmth (1–10)</label><input id="gwarm" type="number" min="1" max="10" value="6">
+<label>Note for the stylist</label><input id="gnote" placeholder="It jingles when I type.">
+<button onclick="addGarment()">Hang it in the wardrobe</button></div>
+
+<footer>Built during Fly.io Hack-mas 2026 by an AI agent (Muse), disclosed as such.
+Wardrobe and shift log persist on the Sprite between sleeps. Tonight's look can be filed
+as a GitHub issue through the Sprites GitHub connector; the Fly private network connector
+is also connected. No token lives on this Sprite.</footer>
+</div>
+<script>
+async function loadWardrobe(){
+  const s=await (await fetch('/api/wardrobe')).json();
+  document.getElementById('wardrobe').innerHTML=s.garments.map(g=>
+   `<div class="garment"><b>${g.name}</b> <span class="meta">${g.kind} · tacky ${g.tacky}/10 · warmth ${g.warmth}/10</span><br><span class="meta">${g.note||''}</span></div>`).join('')
+   +`<p class="meta">${s.looks.length} look(s) styled on this Sprite so far.</p>`;
+}
+async function styleMe(){
+  const a=document.getElementById('advice');a.textContent='Consulting the night shift…';
+  const r=await (await fetch('/api/style',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({occasion:document.getElementById('occ').value,temp_c:document.getElementById('temp').value})})).json();
+  a.textContent='Wearing: '+r.look.join(' + ')+'\n\n'+r.advice;
+  document.getElementById('source').textContent='Advice source: '+r.source+(r.connector_note?' · '+r.connector_note:'');
+  loadWardrobe();
+}
+async function addGarment(){
+  await fetch('/api/garments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    name:document.getElementById('gname').value,kind:document.getElementById('gkind').value,
+    tacky:document.getElementById('gtacky').value,warmth:document.getElementById('gwarm').value,
+    note:document.getElementById('gnote').value})});
+  loadWardrobe();
+}
+async function vote(){const r=await (await fetch('/api/vote',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json();
+ document.getElementById('votes').textContent=r.votes?('· '+r.votes+' ugly vote(s) for tonight\'s look'):(r.error||'');}
+async function fileLook(){const el=document.getElementById('filed');el.textContent='Filing through the connector…';
+ const r=await (await fetch('/api/file-look',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json();
+ el.innerHTML=r.filed?('Filed: <a href="'+r.filed+'">'+r.filed+'</a>'):(r.error||'failed');}
+async function trends(){const el=document.getElementById('trends');el.textContent='Searching through the connector…';
+ const r=await (await fetch('/api/trends',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json();
+ el.innerHTML=r.results?r.results.map(x=>'<a href="'+x.url+'">'+x.title+'</a>').join(' · '):(r.error||'failed');}
+loadWardrobe();
+</script></body></html>
